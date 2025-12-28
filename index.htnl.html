@@ -1,0 +1,537 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BlackBox — Hacker Portfolio</title>
+  <meta name="description" content="Hacker-style portfolio with green & red theme. Interactive terminal UI." />
+
+  <style>
+    /* -----------------------
+       Variables & base
+       ----------------------- */
+    :root{
+      --bg:#030405;
+      --panel:#07100b;
+      --glow-green: #00ff7f;
+      --muted-green: #89f5b7;
+      --danger-red: #ff4d4d;
+      --accent: linear-gradient(90deg,var(--glow-green), #8aff8a 35%, var(--danger-red));
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
+      --radius: 12px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:var(--mono);
+      background:radial-gradient(1000px 600px at 10% 10%, rgba(0,255,127,0.03), transparent),
+                 radial-gradient(800px 500px at 90% 90%, rgba(255,77,77,0.02), transparent),
+                 var(--bg);
+      color:var(--muted-green);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* -----------------------
+       Layout
+       ----------------------- */
+    .wrap{
+      max-width:1100px;
+      margin:30px auto;
+      padding:28px;
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      gap:20px;
+      align-items:start;
+    }
+
+    /* Left column */
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow: 0 6px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      border: 1px solid rgba(0,255,127,0.04);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .branding{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-bottom:12px;
+    }
+
+    /* Logo: neon-ish SVG */
+    .logo {
+      width:64px;
+      height:64px;
+      flex: 0 0 64px;
+      filter: drop-shadow(0 4px 10px rgba(0,255,127,0.12)) drop-shadow(0 2px 6px rgba(255,77,77,0.06));
+    }
+
+    .title{
+      font-size:18px;
+      font-weight:700;
+      letter-spacing:1px;
+      color:var(--glow-green);
+      text-shadow: 0 0 6px rgba(0,255,127,0.14);
+    }
+    .subtitle{
+      font-size:12px;
+      color:rgba(255,255,255,0.12);
+      margin-top:4px;
+    }
+
+    .meta{
+      margin-top:14px;
+      display:grid;
+      gap:8px;
+    }
+    .meta .row{display:flex;gap:8px;align-items:center;font-size:13px}
+    .chip{
+      background:rgba(0,255,127,0.03);
+      border:1px solid rgba(0,255,127,0.06);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted-green);
+    }
+
+    /* Right column — terminal panel */
+    .terminal {
+      background: linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.12));
+      border-radius: var(--radius);
+      padding:18px;
+      color:var(--muted-green);
+      min-height:420px;
+      border: 1px solid rgba(0,255,127,0.04);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    }
+
+    .term-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+    }
+    .dots{
+      display:flex;gap:8px;align-items:center;
+    }
+    .dot{
+      width:12px;height:12px;border-radius:50%;
+      box-shadow:0 2px 6px rgba(0,0,0,0.6);
+    }
+    .dot.green{ background:var(--glow-green); box-shadow:0 0 12px rgba(0,255,127,0.35)}
+    .dot.red{ background:var(--danger-red); box-shadow:0 0 12px rgba(255,77,77,0.28)}
+    .dot.grey{ background:#222; }
+
+    .term-body{
+      background: linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.02));
+      border-radius:10px;
+      padding:16px;
+      flex:1;
+      overflow:auto;
+      font-size:14px;
+      line-height:1.6;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+Ratanak, [ 3/11/2025 8:23 am]
+.line{white-space:pre-wrap; font-family:var(--mono); color:var(--muted-green)}
+    .line .accent{ color:var(--glow-green); text-shadow: 0 0 6px rgba(0,255,127,0.08) }
+    .line .danger{ color:var(--danger-red); text-shadow: 0 0 8px rgba(255,77,77,0.06) }
+
+    .prompt{
+      display:flex;
+      gap:8px;
+      align-items:flex-start;
+      margin-top:8px;
+    }
+    .prompt .prefix{
+      min-width:110px;
+      font-size:13px;
+      color:rgba(255,255,255,0.08);
+    }
+    .cmdline{
+      flex:1;
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .cmdinput{
+      width:100%;
+      background:transparent;
+      border:none;
+      outline:none;
+      color:var(--muted-green);
+      font-family:var(--mono);
+      font-size:14px;
+      padding:6px 8px;
+      border-radius:6px;
+      caret-color: var(--glow-green);
+    }
+
+    .btn {
+      background:transparent;
+      border:1px solid rgba(0,255,127,0.06);
+      padding:6px 10px;
+      border-radius:8px;
+      font-size:12px;
+      color:var(--muted-green);
+      cursor:pointer;
+      transition:transform .12s ease;
+    }
+    .btn:active{ transform:scale(.98) }
+
+    /* small panels below */
+    .grid-2{
+      display:grid;
+      gap:12px;
+      grid-template-columns: 1fr 1fr;
+      margin-top:12px;
+    }
+
+    .panel{
+      padding:12px;
+      border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02));
+      border:1px solid rgba(0,255,127,0.03);
+      min-height:70px;
+      font-size:13px;
+    }
+
+    .projects-list{ list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px;}
+    .project{
+      padding:8px;
+      border-radius:8px;
+      background: linear-gradient(90deg, rgba(0,255,127,0.02), rgba(255,77,77,0.01));
+      display:flex; justify-content:space-between; align-items:center;
+      gap:8px;
+    }
+    .project .meta{ font-size:12px; color:rgba(255,255,255,0.12) }
+
+    /* small responsive */
+    @media (max-width:880px){
+      .wrap{grid-template-columns:1fr; padding:16px}
+      .branding .title{font-size:16px}
+    }
+
+    /* typing cursor animation (for the fake typing effect) */
+    .cursor{
+      display:inline-block;
+      width:10px;
+      height:18px;
+      background:var(--glow-green);
+      margin-left:6px;
+      vertical-align:middle;
+      animation:blink 1s steps(2) infinite;
+      border-radius:2px;
+      box-shadow:0 0 6px rgba(0,255,127,0.15);
+    }
+    @keyframes blink { 0%,50%{opacity:1} 51%,100%{opacity:0} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- LEFT -->
+    <div class="card">
+      <div class="branding">
+        <!-- SVG logo: neon green lock + red slash -->
+        <svg class="logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img">
+          <!-- green rounded square background -->
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1">
+              <stop offset="0" stop-color="#00ff9a"/>
+              <stop offset="1" stop-color="#00d17a"/>
+            </linearGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="6" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect x="6" y="6" width="108" height="108" rx="18" fill="url(#g1)" filter="url(#glow)" opacity="0.95"/>
+          <!-- central 'B' shape (for BlackBox) -->
+          <g transform="translate(22,22)" fill="#001f00" opacity="0.95">
+            <rect x="0" y="0" width="56" height="56" rx="10" fill="#00150a" opacity="0.85"/>
+          </g>
+          <!-- stylized 'BB' letters -->
+          <g transform="translate(30,30)" fill="#001a00" stroke="#001a00" stroke-width="0">
+
+Ratanak, [3/11/2025 8:23 am]
+<path d="M6 42 L6 10 C6 7.2386 8.2386 5 11 5 H28 C31.3137 5 34 7.6863 34 11 C34 13.7614 31.7614 16 29 16 H18 C15.7909 16 14 17.7909 14 20 V42 H6 Z" fill="#001f00" opacity="0.9"/>
+            <path d="M36 42 L36 10 C36 7.2386 38.2386 5 41 5 H58 C61.3137 5 64 7.6863 64 11 C64 13.7614 61.7614 16 59 16 H48 C45.7909 16 44 17.7909 44 20 V42 H36 Z" transform="translate(-12,0)" fill="#012200" opacity="0.9"/>
+          </g>
+          <!-- red slash across -->
+          <rect x="10" y="68" width="100" height="10" rx="5" fill="#ff4d4d" transform="rotate(-12 60 73)"/>
+        </svg>
+
+        <div>
+          <div class="title">BlackBox</div>
+          <div class="subtitle">Hacker-style portfolio • green & red theme</div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="row">
+          <div class="chip">Terminal UI</div>
+          <div class="chip">Interactive</div>
+          <div class="chip">No backend</div>
+        </div>
+
+        <div class="row">
+          <div style="font-size:13px;color:rgba(255,255,255,0.12)">Location:</div>
+          <div style="font-size:13px">Cyberspace</div>
+        </div>
+
+        <div class="row">
+          <div style="font-size:13px;color:rgba(255,255,255,0.12)">Skills:</div>
+          <div style="font-size:13px">JS • HTML • CSS • UX</div>
+        </div>
+
+        <div style="margin-top:12px;font-size:13px;color:rgba(255,255,255,0.06)">
+          Pro tip: type <span style="color:var(--glow-green)">'help'</span> in the terminal to see available commands.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="terminal card" id="terminal">
+      <div class="term-header">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="dots">
+            <div class="dot green" title="active"></div>
+            <div class="dot red" title="alert"></div>
+            <div class="dot grey" title="idle"></div>
+          </div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.08)">blackbox@localhost</div>
+        </div>
+
+        <div>
+          <button class="btn" id="btn-help" title="Help">help</button>
+          <button class="btn" id="btn-clear" title="Clear">clear</button>
+        </div>
+      </div>
+
+      <div class="term-body" id="term-body" aria-live="polite">
+        <!-- initial lines -->
+        <div class="line accent">Welcome to <strong>BlackBox</strong> — a hacker-style portfolio.</div>
+        <div class="line">Type <span class="accent">'help'</span> to get started. Examples: <span class="accent">about</span>, <span class="accent">projects</span>, <span class="accent">contact</span>.</div>
+
+        <div id="history">
+          <!-- runtime output appended here -->
+        </div>
+
+        <div class="prompt" role="application" aria-label="Terminal input">
+          <div class="prefix">guest@blackbox:~$</div>
+          <div class="cmdline">
+            <input id="cmdinput" class="cmdinput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="type a command..." />
+            <div id="fakeCursor" class="cursor" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:6px">
+        <div class="panel">
+          <div style="font-weight:700; margin-bottom:6px">Quick Commands</div>
+          <div style="color:rgba(255,255,255,0.12);font-size:13px">
+            <div><strong>help</strong> — list commands</div>
+            <div><strong>about</strong> — who I am</div>
+            <div><strong>projects</strong> — sample projects</div>
+            <div><strong>contact</strong> — contact info</div>
+            <div><strong>clear</strong> — clear terminal</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="font-weight:700;margin-bottom:6px">Latest Project</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.12)">BlackBox Terminal — an interactive frontend demo with a faux-shell and modular UI. Explore with commands above.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+Ratanak, [3/11/2025 8:23 am]
+<script>
+    /* -----------------------
+       Terminal JS
+       ----------------------- */
+    (function(){
+      const historyEl = document.getElementById('history');
+      const cmdInput = document.getElementById('cmdinput');
+      const termBody = document.getElementById('term-body');
+      const btnHelp = document.getElementById('btn-help');
+      const btnClear = document.getElementById('btn-clear');
+
+      // ensure focus on input
+      document.addEventListener('click', ()=>cmdInput.focus());
+      setTimeout(()=>cmdInput.focus(),300);
+
+      const commands = {
+        help(){
+          return [
+            "<span class='accent'>Available commands:</span>",
+            "help — list commands",
+            "about — who I am",
+            "projects — show projects",
+            "contact — contact info",
+            "clear — clear the screen",
+            "theme — toggle color accent",
+            "echo [text] — print text"
+          ];
+        },
+        about(){
+          return [
+            "<span class='accent'>BlackBox</span> — stealthy frontend tinkerer.",
+            "I build interactive frontends and playful UIs.",
+            "This site is purely a design demo — not a hacking tool."
+          ];
+        },
+        projects(){
+          return [
+            "1) BlackBox Terminal — interactive console UI (this demo).",
+            "2) RedWire — realtime data visualizer (mock).",
+            "3) NightTrace — stylized portfolio website."
+          ];
+        },
+        contact(){
+          return [
+            "Email: redacted@blackbox.local",
+            "Twitter: @blackbox_demo",
+            "Note: This is a demo — replace with your real contact info."
+          ];
+        },
+        clear(){
+          historyEl.innerHTML = "";
+          return ["<span class='accent'>Screen cleared.</span>"];
+        },
+        theme(){
+          // toggle theme: just a playful swap of green/red glow
+          const root = document.documentElement;
+          const g = getComputedStyle(root).getPropertyValue('--glow-green').trim();
+          if(g === '#00ff7f'){
+            root.style.setProperty('--glow-green','#ff6b6b'); // reddish accent
+            root.style.setProperty('--muted-green','#ffb6b6');
+            return ["Theme: red mode"];
+          } else {
+            root.style.setProperty('--glow-green','#00ff7f');
+            root.style.setProperty('--muted-green','#89f5b7');
+            return ["Theme: green mode"];
+          }
+        },
+        echo(args){
+          return [args.join(' ')];
+        }
+      };
+
+      function appendLine(html){
+        const div = document.createElement('div');
+        div.className = 'line';
+        div.innerHTML = html;
+        historyEl.appendChild(div);
+        termBody.scrollTop = termBody.scrollHeight;
+      }
+
+      function handleCommand(raw){
+        if(!raw.trim()) return;
+        // show the typed command
+        appendLine("<span class='accent'>guest@blackbox:~$</span> " + escapeHtml(raw));
+
+        const parts = raw.trim().split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const args = parts.slice(1);
+
+        if(commands[cmd]){
+          const res = commands[cmd](args);
+          if(Array.isArray(res)){
+            res.forEach(line => appendLine(line));
+          } else if(typeof res === 'string'){
+            appendLine(res);
+          }
+        } else {
+          appendLine("<span class='danger'>Command not found:</span> " + escapeHtml(cmd) + " — type <span class='accent'>'help'</span>");
+        }
+      }
+
+      function escapeHtml(str){
+        return str.replace(/[&<>"']/g, function(m){
+          return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+        });
+      }
+
+      cmdInput.addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){
+
+Ratanak, [3/11/2025 8:23 am]
+const v = cmdInput.value;
+          // handle shortcuts for clear
+          if(v.trim().toLowerCase() === 'clear'){
+            commands.clear();
+            cmdInput.value = '';
+            return e.preventDefault();
+          }
+          handleCommand(v);
+          cmdInput.value = '';
+          e.preventDefault();
+        } else if(e.key === 'ArrowUp'){
+          // optional: simple history (not implemented fully)
+        }
+      });
+
+      btnHelp.addEventListener('click', ()=>{ handleCommand('help'); cmdInput.focus(); });
+      btnClear.addEventListener('click', ()=>{ commands.clear(); cmdInput.focus(); });
+
+      // small initial demo lines typed out (typewriter effect)
+      const demoLines = [
+        "Initializing BlackBox...",
+        "Loading modules [████████████████] 100%",
+        "System ready — type 'help' to see available commands."
+      ];
+
+      // simple typewriter
+      (async function intro(){
+        for(const l of demoLines){
+          await typeOut(l);
+          appendLine("<span style='color:rgba(255,255,255,0.05)'> </span>");
+        }
+      })();
+
+      function typeOut(text){
+        return new Promise(resolve=>{
+          const div = document.createElement('div');
+          div.className = 'line';
+          historyEl.appendChild(div);
+          let i=0;
+          const id = setInterval(()=>{
+            div.innerHTML = escapeHtml(text.slice(0,i)) + '<span class="cursor" style="height:14px;width:8px;margin-left:6px"></span>';
+            termBody.scrollTop = termBody.scrollHeight;
+            i++;
+            if(i>text.length){
+              clearInterval(id);
+              div.innerHTML = escapeHtml(text);
+              termBody.scrollTop = termBody.scrollHeight;
+              setTimeout(resolve,200);
+            }
+          },18);
+        });
+      }
+
+      // accessibility: press "/" to focus input
+      document.addEventListener('keydown', (e)=>{
+        if(e.key === '/'){ e.preventDefault(); cmdInput.focus(); }
+      });
+
+      // wrap up
+      window.blackbox = {cmd: handleCommand}; // small hook for external testing
+    })();
+  </script>
+</body>
+</html>
